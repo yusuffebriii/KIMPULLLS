@@ -1,0 +1,389 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Es Krim Kimpul</title>
+<meta name="description" content="Hitungan penjualan es krim kimpul: HPP, untung/rugi, iuran, dan pembagian uang per anak.">
+<!-- Judul & keterangan yang muncul saat link dibagikan di WhatsApp/LINE -->
+<meta property="og:title" content="Es Krim Kimpul">
+<meta property="og:description" content="Hitungan penjualan, HPP, untung/rugi, dan pembagian uang kelompok.">
+<meta property="og:type" content="website">
+<meta name="theme-color" content="#a06cd5">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🍦</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;700&display=swap">
+<style>
+/* Tata letak: header gradasi, kartu ringkasan, lalu 6 langkah perhitungan berurutan */
+:root {
+  --bg: #fff4f8;
+  --bg2: #f1e8ff;
+  --card: #ffffff;
+  --ink: #3d2c3e;
+  --muted: #85738a;
+  --line: #f0e4f4;
+  --soft: #faf5ff;
+  --pink: #ff7eb3;
+  --ungu: #a06cd5;
+  --biru: #6aa9ff;
+  --pink-ink: #d94a8a;
+  --ungu-ink: #8247c0;
+  --oranye: #d9822b;
+  --good: #1f9e6e;
+  --good-bg: #dcf7ea;
+  --bad: #d63a3a;
+  --bad-bg: #ffe1e1;
+  --on-accent: #ffffff;
+  --shadow: rgba(160, 108, 213, .18);
+  --font: 'Poppins', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1c1420; --bg2: #221a2d; --card: #2a2032; --ink: #f3e9f5; --muted: #b5a3bb;
+    --line: #3b2f45; --soft: #33283d; --pink-ink: #ff8fc0; --ungu-ink: #c9a2f0; --oranye: #ffb35c;
+    --good: #4fd6a0; --good-bg: #1d3b30; --bad: #ff8a8a; --bad-bg: #45262a; --shadow: rgba(0, 0, 0, .35);
+    color-scheme: dark;
+  }
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: var(--font);
+  font-size: 14px;
+  color: var(--ink);
+  background: var(--bg);
+  background-image: linear-gradient(160deg, var(--bg) 0%, var(--bg2) 100%);
+  background-attachment: fixed;
+  line-height: 1.5;
+  min-height: 100vh;
+}
+
+/* ---------- Header ---------- */
+.hero {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 2.2rem);
+  padding-bottom: 4.5rem;
+  background: linear-gradient(135deg, var(--pink), var(--ungu), var(--biru));
+  background-size: 200% 200%;
+  animation: geser 8s ease infinite;
+  color: var(--on-accent);
+  text-align: center;
+  border-radius: 0 0 32px 32px;
+}
+.hero-isi { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.hero h1 { margin: 0; font-size: 2.1em; text-wrap: balance; text-shadow: 0 3px 10px rgba(0, 0, 0, .2); }
+.hero p { margin: 6px 0 0; opacity: .92; }
+.es { display: inline-block; animation: goyang 2s ease-in-out infinite; }
+
+.isi {
+  max-width: 880px;
+  margin: 0 auto;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 40px;
+  display: grid;
+  gap: 18px;
+}
+
+/* ---------- Kartu ringkasan ---------- */
+.ringkasan {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: -48px;
+}
+.kartu {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 14px 16px;
+  box-shadow: 0 8px 24px var(--shadow);
+  border-top: 5px solid var(--warna);
+  transition: transform .25s;
+  animation: naik .6s ease both;
+  min-width: 0;
+}
+.kartu:hover { transform: translateY(-5px); }
+.kartu .ikon { font-size: 1.6em; line-height: 1; }
+.kartu .label { font-size: .82em; color: var(--muted); margin-top: 6px; }
+.kartu .angka { font-size: 1.3em; font-weight: 700; color: var(--warna-ink); font-variant-numeric: tabular-nums; }
+.k-pink { --warna: var(--pink); --warna-ink: var(--pink-ink); }
+.k-oranye { --warna: var(--oranye); --warna-ink: var(--oranye); }
+.k-ungu { --warna: var(--ungu); --warna-ink: var(--ungu-ink); }
+.k-hijau { --warna: var(--good); --warna-ink: var(--good); }
+.k-merah { --warna: var(--bad); --warna-ink: var(--bad); }
+
+/* ---------- Kotak tiap langkah ---------- */
+.kotak {
+  background: var(--card);
+  border-radius: 18px;
+  padding: 18px 20px;
+  box-shadow: 0 6px 20px var(--shadow);
+  animation: naik .6s ease both;
+  min-width: 0;
+}
+.kotak h2 { margin: 0 0 10px; font-size: 1.12em; display: flex; align-items: center; gap: 10px; }
+.nomor {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 30px; height: 30px; border-radius: 50%;
+  background: linear-gradient(135deg, var(--pink), var(--ungu));
+  color: var(--on-accent); font-size: .88em;
+}
+.kotak p { margin: 6px 0; }
+.rumus {
+  background: var(--soft);
+  border-left: 4px solid var(--ungu);
+  padding: 9px 14px;
+  border-radius: 10px;
+  margin: 8px 0;
+  font-variant-numeric: tabular-nums;
+}
+.besar { font-size: 1.6em; font-weight: 700; margin: 6px 0; }
+.catatan { color: var(--muted); font-size: .88em; }
+.hijau { color: var(--good); font-weight: 700; }
+.merah { color: var(--bad); font-weight: 700; }
+
+.isian { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 6px 0 10px; }
+.isian .label { display: block; font-size: .82em; color: var(--muted); margin-bottom: 2px; }
+.isian .nilai { font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* ---------- Tabel ---------- */
+.scroll { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: .92em; font-variant-numeric: tabular-nums; }
+th { background: var(--ungu); background-image: linear-gradient(135deg, var(--pink), var(--ungu)); color: var(--on-accent); padding: 9px 10px; text-align: left; font-weight: 600; }
+th:first-child { border-radius: 10px 0 0 10px; }
+th:last-child { border-radius: 0 10px 10px 0; }
+td { padding: 9px 10px; border-bottom: 1px solid var(--line); }
+tbody tr:hover td { background: var(--soft); }
+tr.total td { font-weight: 700; background: var(--soft); border-bottom: none; }
+.badge { display: inline-block; padding: 2px 11px; border-radius: 20px; font-size: .84em; font-weight: 600; white-space: nowrap; }
+.lunas { background: var(--good-bg); color: var(--good); }
+.belum { background: var(--bad-bg); color: var(--bad); }
+.bar { background: var(--line); border-radius: 20px; height: 10px; overflow: hidden; margin-top: 4px; min-width: 80px; }
+.bar div { height: 100%; border-radius: 20px; background: linear-gradient(90deg, var(--pink), var(--ungu)); animation: isi-bar 1.2s ease both; }
+.bar.hijau-bar { height: 14px; }
+.bar.hijau-bar div { background: var(--good); }
+footer { text-align: center; color: var(--muted); font-size: .85em; }
+
+/* ---------- Layar HP ---------- */
+@media (max-width: 640px) {
+  .hero h1 { font-size: 1.6em; }
+  .hero p { font-size: .9em; }
+  .ringkasan { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .kartu { padding: 12px; }
+  .kartu .angka { font-size: 1.05em; }
+  .kotak { padding: 14px; }
+  .kotak h2 { font-size: 1em; }
+  .isian { grid-template-columns: 1fr; }
+  table { font-size: .82em; }
+  th, td { padding: 7px 6px; }
+  .besar { font-size: 1.3em; }
+}
+
+/* ---------- Animasi ---------- */
+@keyframes naik { from { transform: translateY(14px); } to { transform: none; } }
+@keyframes geser { 0%, 100% { background-position: 0% 50%; } 50% { background-position: 100% 50%; } }
+@keyframes goyang { 0%, 100% { transform: rotate(-10deg); } 50% { transform: rotate(10deg); } }
+@keyframes isi-bar { from { width: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+// =====================================================================
+//  UBAH DATA DI SINI
+//  Ganti angka di bawah, simpan file, lalu upload ulang ke GitHub.
+//  Ingat: angka ditulis tanpa titik (10000, bukan 10.000).
+// =====================================================================
+
+var DATA = {
+  hargaPerCup: 10000,
+  jumlahCup: 25,
+  cupDosen: 4,            // dikasih gratis, tidak dijual
+  iuranPerAnak: 15000,    // iuran hangus, tidak dikembalikan
+
+  // Nama anak dan iuran yang SUDAH dibayar
+  anggota: [
+    { nama: "Makaty Zahratul Muqaddasah", iuran: 15000 },
+    { nama: "Kenza Alritzky Prananda Soerbakti", iuran: 15000 },
+    { nama: "Amelinda Rahma Zerlina", iuran: 15000 },
+    { nama: "Muhammad Ubaidillah Tamim", iuran: 15000 },
+    { nama: "Arlisa Nurmalia Syarifa", iuran: 15000 },
+    { nama: "Aqeela Izma Rashida", iuran: 15000 },
+    { nama: "Salma Maulidiyatsani", iuran: 15000 },
+    { nama: "Arista Gilang Fernanda", iuran: 15000 }
+  ],
+
+  // Belanja yang dibayar pakai uang pribadi (di luar iuran)
+  // "oleh" harus sama persis dengan nama di daftar anggota
+  pengeluaran: [
+    { oleh: "Arista Gilang Fernanda", barang: "Cup", harga: 16000 },
+    { oleh: "Arista Gilang Fernanda", barang: "Kimpul", harga: 10000 },
+    { oleh: "Amelinda Rahma Zerlina", barang: "Belanja", harga: 10000 },
+    { oleh: "Amelinda Rahma Zerlina", barang: "Print poster dan QRIS", harga: 8500 },
+    { oleh: "Kenza Alritzky Prananda Soerbakti", barang: "Whipping cream", harga: 66000 },
+    { oleh: "Kenza Alritzky Prananda Soerbakti", barang: "Gabin", harga: 16000 },
+    { oleh: "Kenza Alritzky Prananda Soerbakti", barang: "Air dingin", harga: 5000 },
+    { oleh: "Makaty Zahratul Muqaddasah", barang: "Gabin", harga: 15000 },
+    { oleh: "Aqeela Izma Rashida", barang: "Es batu", harga: 5000 },
+    { oleh: "Muhammad Ubaidillah Tamim", barang: "Sewa cooler box", harga: 14000 }
+  ]
+};
+
+// =====================================================================
+//  DI BAWAH INI TIDAK PERLU DIUBAH
+// =====================================================================
+
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function rupiah(x) {
+  var teks = String(Math.round(Math.abs(x))).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+  return (x < 0 ? '-Rp ' : 'Rp ') + teks;
+}
+function persen(bagian, total) {
+  if (total <= 0) return 0;
+  return Math.max(0, Math.min(100, Math.round(bagian / total * 100)));
+}
+
+// ---------------- PERHITUNGAN ----------------
+function hitung(d) {
+  var n = d.anggota.length || 1;
+  var cupTerjual = Math.max(d.jumlahCup - d.cupDosen, 0);
+  var pendapatan = cupTerjual * d.hargaPerCup;
+  var totalPengeluaran = 0;
+  d.pengeluaran.forEach(function (p) { totalPengeluaran += p.harga; });
+  var hpp = cupTerjual > 0 ? totalPengeluaran / cupTerjual : 0;   // cup dosen tidak dihitung
+  var laba = pendapatan - totalPengeluaran;
+  var status = laba > 0 ? 'UNTUNG' : (laba < 0 ? 'RUGI' : 'BALIK MODAL');
+  var totalIuran = 0;
+  d.anggota.forEach(function (a) { totalIuran += a.iuran; });
+  // Iuran hangus: yang dibagi hanya hasil jualan.
+  // Uang belanja dikembalikan dulu, sisanya (= untung) dibagi rata.
+  var bagian = laba / n;
+  var orang = d.anggota.map(function (a) {
+    var talangan = 0;
+    d.pengeluaran.forEach(function (p) { if (p.oleh === a.nama) talangan += p.harga; });
+    return { nama: a.nama, talangan: talangan, diterima: talangan + bagian };
+  });
+  return {
+    n: n, cupTerjual: cupTerjual, pendapatan: pendapatan, totalPengeluaran: totalPengeluaran,
+    hpp: hpp, laba: laba, status: status, totalIuran: totalIuran,
+    iuranSeharusnya: d.iuranPerAnak * n, bagian: bagian, orang: orang
+  };
+}
+
+// ---------------- TAMPILAN ----------------
+function render(d) {
+  var h = hitung(d);
+  var untung = h.laba >= 0;
+  var html = '';
+
+  html += '<header class="hero"><div class="hero-isi">' +
+    '<h1><span class="es" aria-hidden="true">🍦</span> Es Krim Kimpul</h1>' +
+    '<p>Dashboard penjualan &amp; pembagian uang kelompok</p></div></header>';
+
+  html += '<main class="isi">';
+
+  html += '<section class="ringkasan" aria-label="Ringkasan">' +
+    '<div class="kartu k-pink"><div class="ikon" aria-hidden="true">💰</div><div class="label">Pendapatan</div><div class="angka">' + rupiah(h.pendapatan) + '</div></div>' +
+    '<div class="kartu k-oranye"><div class="ikon" aria-hidden="true">🛒</div><div class="label">Pengeluaran</div><div class="angka">' + rupiah(h.totalPengeluaran) + '</div></div>' +
+    '<div class="kartu k-ungu"><div class="ikon" aria-hidden="true">🧮</div><div class="label">HPP per cup</div><div class="angka">' + rupiah(h.hpp) + '</div></div>' +
+    '<div class="kartu ' + (untung ? 'k-hijau' : 'k-merah') + '"><div class="ikon" aria-hidden="true">' + (untung ? '📈' : '📉') + '</div><div class="label">' + h.status + '</div><div class="angka">' + rupiah(h.laba) + '</div></div>' +
+    '</section>';
+
+  // 1. Penjualan
+  html += '<section class="kotak"><h2><span class="nomor">1</span> Penjualan 🍨</h2>' +
+    '<div class="isian">' +
+    '<div><span class="label">Harga jual per cup</span><div class="nilai">' + rupiah(d.hargaPerCup) + '</div></div>' +
+    '<div><span class="label">Jumlah cup dibuat</span><div class="nilai">' + d.jumlahCup + ' cup</div></div>' +
+    '<div><span class="label">Cup untuk dosen (gratis)</span><div class="nilai">' + d.cupDosen + ' cup</div></div>' +
+    '</div>' +
+    '<p>' + d.jumlahCup + ' cup dibuat, ' + d.cupDosen + ' cup untuk dosen, jadi <b>' + h.cupTerjual + ' cup terjual</b>.</p>' +
+    '<div class="rumus">' + h.cupTerjual + ' cup × ' + rupiah(d.hargaPerCup) + ' = <b>' + rupiah(h.pendapatan) + '</b></div>' +
+    '</section>';
+
+  // 2. Pengeluaran
+  var baris = '';
+  d.pengeluaran.forEach(function (p) {
+    baris += '<tr><td>' + esc(p.oleh) + '</td><td>' + esc(p.barang) + '</td><td>' + rupiah(p.harga) + '</td></tr>';
+  });
+  html += '<section class="kotak"><h2><span class="nomor">2</span> Pengeluaran 🛍️</h2>' +
+    '<p class="catatan">Dibayar pakai uang pribadi, di luar iuran.</p>' +
+    '<div class="scroll"><table><thead><tr><th>Dibayar oleh</th><th>Barang</th><th>Harga</th></tr></thead><tbody>' + baris +
+    '<tr class="total"><td colspan="2">TOTAL</td><td>' + rupiah(h.totalPengeluaran) + '</td></tr></tbody></table></div>' +
+    '</section>';
+
+  // 3. HPP
+  html += '<section class="kotak"><h2><span class="nomor">3</span> HPP (modal per cup) 🧮</h2>' +
+    '<p>Dibagi ' + h.cupTerjual + ' cup terjual (' + d.cupDosen + ' cup untuk dosen tidak dihitung karena gratis).</p>' +
+    '<div class="rumus">' + rupiah(h.totalPengeluaran) + ' ÷ ' + h.cupTerjual + ' cup = <b>' + rupiah(h.hpp) + ' per cup</b></div>' +
+    '</section>';
+
+  // 4. Untung / rugi
+  html += '<section class="kotak"><h2><span class="nomor">4</span> Untung atau Rugi ' + (untung ? '📈' : '📉') + '</h2>' +
+    '<div class="rumus">Pendapatan − Pengeluaran = ' + rupiah(h.pendapatan) + ' − ' + rupiah(h.totalPengeluaran) + '</div>' +
+    '<p class="besar ' + (untung ? 'hijau' : 'merah') + '">' + rupiah(h.laba) + ' (' + h.status + ')</p>' +
+    '</section>';
+
+  // 5. Iuran
+  var barisIuran = '';
+  var kurang = [];
+  d.anggota.forEach(function (a) {
+    var lunas = a.iuran >= d.iuranPerAnak;
+    if (!lunas) kurang.push(a.nama);
+    barisIuran += '<tr><td>' + esc(a.nama) + '</td><td>' + rupiah(a.iuran) + '</td><td>' +
+      (lunas ? '<span class="badge lunas">✔ Lunas</span>'
+             : '<span class="badge belum">✘ Kurang ' + rupiah(d.iuranPerAnak - a.iuran) + '</span>') + '</td></tr>';
+  });
+  var persenIuran = persen(h.totalIuran, h.iuranSeharusnya);
+  html += '<section class="kotak"><h2><span class="nomor">5</span> Iuran ' + rupiah(d.iuranPerAnak) + ' per anak 🧾</h2>' +
+    '<p>Terkumpul <b>' + rupiah(h.totalIuran) + '</b> dari ' + rupiah(h.iuranSeharusnya) + ' (' + persenIuran + '%)</p>' +
+    '<div class="bar hijau-bar"><div style="width:' + persenIuran + '%"></div></div>' +
+    '<div class="scroll" style="margin-top:12px"><table><thead><tr><th>Nama</th><th>Sudah bayar</th><th>Status</th></tr></thead><tbody>' + barisIuran +
+    '<tr class="total"><td>TOTAL</td><td colspan="2">' + rupiah(h.totalIuran) + '</td></tr></tbody></table></div>' +
+    (kurang.length
+      ? '<p class="merah">⚠️ Belum lunas: ' + kurang.map(esc).join(', ') + '</p>'
+      : '<p class="hijau">🎉 Semua anak sudah lunas iuran!</p>') +
+    '</section>';
+
+  // 6. Pembagian uang
+  var terbesar = 0;
+  h.orang.forEach(function (o) { if (o.diterima > terbesar) terbesar = o.diterima; });
+  var barisBagi = '';
+  h.orang.forEach(function (o) {
+    barisBagi += '<tr><td>' + esc(o.nama) + '</td><td>' + rupiah(o.talangan) + '</td>' +
+      '<td class="' + (h.bagian >= 0 ? 'hijau' : 'merah') + '">' + rupiah(h.bagian) + '</td>' +
+      '<td><b>' + rupiah(o.diterima) + '</b><div class="bar"><div style="width:' + persen(o.diterima, terbesar) + '%"></div></div></td></tr>';
+  });
+  html += '<section class="kotak"><h2><span class="nomor">6</span> Pembagian Uang 💸</h2>' +
+    '<p class="catatan">ℹ️ Iuran ' + rupiah(d.iuranPerAnak) + ' per anak sudah hangus, jadi <b>tidak dikembalikan</b>. Yang dibagi hanya uang hasil jualan.</p>' +
+    '<div class="rumus">Uang hasil jualan = <b>' + rupiah(h.pendapatan) + '</b></div>' +
+    '<div class="rumus">Kembalikan uang belanja: ' + rupiah(h.pendapatan) + ' − ' + rupiah(h.totalPengeluaran) + ' = <b>' + rupiah(h.laba) + '</b> (ini untungnya)</div>' +
+    '<div class="rumus">Untung dibagi ' + h.n + ' anak: ' + rupiah(h.laba) + ' ÷ ' + h.n + ' = <b>' + rupiah(h.bagian) + '</b> per anak</div>' +
+    '<div class="scroll"><table><thead><tr><th>Nama</th><th>Ganti uang belanja</th><th>Bagian untung</th><th>Total diterima</th></tr></thead><tbody>' + barisBagi +
+    '<tr class="total"><td>TOTAL</td><td>' + rupiah(h.totalPengeluaran) + '</td><td>' + rupiah(h.laba) + '</td><td>' + rupiah(h.pendapatan) + '</td></tr></tbody></table></div>' +
+    '<div class="rumus"><b>Cara baca tabel:</b><br>' +
+    '• <b>Ganti uang belanja</b> = uang pribadi yang dipakai beli bahan, dikembalikan utuh.<br>' +
+    '• <b>Bagian untung</b> = untung ' + rupiah(h.laba) + ' dibagi rata ' + h.n + ' anak.<br>' +
+    '• <b>Total diterima</b> = ganti uang belanja + bagian untung. Ini uang yang diserahkan ke anak itu.<br>' +
+    '• Iuran ' + rupiah(d.iuranPerAnak) + ' tidak ikut dikembalikan karena sudah hangus.</div>' +
+    '</section>';
+
+  html += '<footer>Kelompok Es Krim Kimpul</footer>';
+  html += '</main>';
+
+  document.getElementById('app').innerHTML = html;
+}
+
+render(DATA);
+</script>
+</body>
+</html>
