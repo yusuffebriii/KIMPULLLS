@@ -312,29 +312,30 @@ function hitung(d) {
   // Belanja pribadi (di luar iuran)
   var totalPengeluaran = 0;
   d.pengeluaran.forEach(function (p) { totalPengeluaran += p.harga; });
-  // Iuran sudah terpakai untuk usaha, jadi ikut dihitung sebagai modal
-  var totalIuran = 0;
-  d.anggota.forEach(function (a) { totalIuran += a.iuran; });
-  var modal = totalPengeluaran + totalIuran;
+  // Modal = belanja saja. Iuran tidak dipakai belanja (masih utuh di ShopeePay Aqeela).
+  var modal = totalPengeluaran;
   var hpp = cupTerjual > 0 ? modal / cupTerjual : 0;   // cup dosen tidak dihitung
   var laba = pendapatan - modal;
   var status = laba > 0 ? 'UNTUNG' : (laba < 0 ? 'RUGI' : 'BALIK MODAL');
-  // Uang yang dibagi = hasil jualan. Uang belanja diganti dulu, sisanya dibagi rata.
-  var sisa = pendapatan - totalPengeluaran;
-  var bagian = sisa / n;
+  // Iuran yang terkumpul (akan dikembalikan ke masing-masing anak)
+  var totalIuran = 0;
+  d.anggota.forEach(function (a) { totalIuran += a.iuran; });
+  // Uang kas = iuran + hasil jualan.
+  // Dibagi: ganti uang belanja + iuran kembali + untung dibagi rata.
+  var kas = totalIuran + pendapatan;
+  var bagian = laba / n;
   var orang = d.anggota.map(function (a) {
     var talangan = 0;
     d.pengeluaran.forEach(function (p) { if (p.oleh === a.nama) talangan += p.harga; });
     return {
       nama: a.nama, iuran: a.iuran, talangan: talangan,
-      diterima: talangan + bagian,
-      bersih: bagian - a.iuran        // bagian sisa dikurangi iuran yang sudah dibayar
+      diterima: talangan + a.iuran + bagian
     };
   });
   return {
     n: n, cupTerjual: cupTerjual, pendapatan: pendapatan, totalPengeluaran: totalPengeluaran,
-    totalIuran: totalIuran, modal: modal, hpp: hpp, laba: laba, status: status,
-    iuranSeharusnya: d.iuranPerAnak * n, sisa: sisa, bagian: bagian, orang: orang
+    totalIuran: totalIuran, modal: modal, hpp: hpp, laba: laba, status: status, kas: kas,
+    iuranSeharusnya: d.iuranPerAnak * n, bagian: bagian, orang: orang
   };
 }
 
@@ -418,7 +419,7 @@ function render() {
 
   html += '<section class="ringkasan" aria-label="Ringkasan">' +
     '<div class="kartu k-pink"><div class="ikon" aria-hidden="true">💰</div><div class="label">Pendapatan</div><div class="angka">' + rupiah(h.pendapatan) + '</div></div>' +
-    '<div class="kartu k-oranye"><div class="ikon" aria-hidden="true">🛒</div><div class="label">Modal (belanja + iuran)</div><div class="angka">' + rupiah(h.modal) + '</div></div>' +
+    '<div class="kartu k-oranye"><div class="ikon" aria-hidden="true">🛒</div><div class="label">Modal (belanja)</div><div class="angka">' + rupiah(h.modal) + '</div></div>' +
     '<div class="kartu k-ungu"><div class="ikon" aria-hidden="true">🧮</div><div class="label">HPP per cup</div><div class="angka">' + rupiah(h.hpp) + '</div></div>' +
     '<div class="kartu ' + (untung ? 'k-hijau' : 'k-merah') + '"><div class="ikon" aria-hidden="true">' + (untung ? '📈' : '📉') + '</div><div class="label">' + h.status + '</div><div class="angka">' + rupiah(h.laba) + '</div></div>' +
     '</section>';
@@ -445,12 +446,9 @@ function render() {
     baris += '<tr><td>' + esc(p.oleh) + '</td><td>' + esc(p.barang) + '</td><td>' + harga + '</td></tr>';
   });
   html += '<section class="kotak"><h2><span class="nomor">2</span> Modal 🛍️</h2>' +
-    '<p class="catatan">Belanja dibayar pakai uang pribadi. Iuran juga sudah terpakai untuk usaha, jadi ikut dihitung sebagai modal.</p>' +
+    '<p class="catatan">Belanja dibayar pakai uang pribadi teman-teman. Iuran tidak dipakai belanja, jadi bukan modal.</p>' +
     '<div class="scroll"><table><thead><tr><th>Dibayar oleh</th><th>Barang</th><th>Harga</th></tr></thead><tbody>' + baris +
-    '<tr class="total"><td colspan="2">Total belanja</td><td>' + rupiah(h.totalPengeluaran) + '</td></tr>' +
-    '<tr><td>Semua anggota</td><td>Iuran (' + h.n + ' × ' + rupiah(d.iuranPerAnak) + ')</td><td>' + rupiah(h.totalIuran) + '</td></tr>' +
     '<tr class="total"><td colspan="2">TOTAL MODAL</td><td>' + rupiah(h.modal) + '</td></tr></tbody></table></div>' +
-    '<div class="rumus">Belanja ' + rupiah(h.totalPengeluaran) + ' + iuran ' + rupiah(h.totalIuran) + ' = <b>' + rupiah(h.modal) + '</b></div>' +
     '</section>';
 
   // 3. HPP
@@ -494,26 +492,25 @@ function render() {
   var terbesar = 0;
   h.orang.forEach(function (o) { if (o.diterima > terbesar) terbesar = o.diterima; });
   var barisBagi = '';
-  var totalBersih = 0;
   h.orang.forEach(function (o) {
-    totalBersih += o.bersih;
     barisBagi += '<tr><td>' + esc(o.nama) + '</td><td>' + rupiah(o.talangan) + '</td>' +
-      '<td>' + rupiah(h.bagian) + '</td>' +
-      '<td><b>' + rupiah(o.diterima) + '</b><div class="bar"><div style="width:' + persen(o.diterima, terbesar) + '%"></div></div></td>' +
-      '<td class="' + (o.bersih >= 0 ? 'hijau' : 'merah') + '">' + rupiah(o.bersih) + '</td></tr>';
+      '<td>' + rupiah(o.iuran) + '</td>' +
+      '<td class="' + (h.bagian >= 0 ? 'hijau' : 'merah') + '">' + rupiah(h.bagian) + '</td>' +
+      '<td><b>' + rupiah(o.diterima) + '</b><div class="bar"><div style="width:' + persen(o.diterima, terbesar) + '%"></div></div></td></tr>';
   });
   html += '<section class="kotak"><h2><span class="nomor">6</span> Pembagian Uang 💸</h2>' +
-    '<p class="catatan">ℹ️ Uang yang ada untuk dibagi hanya hasil jualan. Iuran sudah terpakai sebagai modal, jadi tidak ada uang iuran yang bisa dikembalikan.</p>' +
-    '<div class="rumus">Uang hasil jualan = <b>' + rupiah(h.pendapatan) + '</b></div>' +
-    '<div class="rumus">Kembalikan uang belanja: ' + rupiah(h.pendapatan) + ' − ' + rupiah(h.totalPengeluaran) + ' = <b>' + rupiah(h.sisa) + '</b> sisa</div>' +
-    '<div class="rumus">Sisa dibagi ' + h.n + ' anak: ' + rupiah(h.sisa) + ' ÷ ' + h.n + ' = <b>' + rupiah(h.bagian) + '</b> per anak</div>' +
-    '<div class="scroll"><table><thead><tr><th>Nama</th><th>Ganti uang belanja</th><th>Bagian sisa</th><th>Total diterima</th><th>Untung/rugi bersih</th></tr></thead><tbody>' + barisBagi +
-    '<tr class="total"><td>TOTAL</td><td>' + rupiah(h.totalPengeluaran) + '</td><td>' + rupiah(h.sisa) + '</td><td>' + rupiah(h.pendapatan) + '</td><td>' + rupiah(totalBersih) + '</td></tr></tbody></table></div>' +
+    '<p class="catatan">ℹ️ Iuran ' + rupiah(h.totalIuran) + ' masih utuh di ShopeePay Aqeela dan <b>dikembalikan</b> ke masing-masing anak.</p>' +
+    '<div class="rumus">Uang kas = iuran ' + rupiah(h.totalIuran) + ' + jualan ' + rupiah(h.pendapatan) + ' = <b>' + rupiah(h.kas) + '</b></div>' +
+    '<div class="rumus">Dari uang jualan: ganti uang belanja ' + rupiah(h.totalPengeluaran) + ', sisanya ' + rupiah(h.laba) + ' adalah untung</div>' +
+    '<div class="rumus">Untung dibagi ' + h.n + ' anak: ' + rupiah(h.laba) + ' ÷ ' + h.n + ' = <b>' + rupiah(h.bagian) + '</b> per anak</div>' +
+    '<div class="rumus">Dari ShopeePay Aqeela: iuran dikembalikan <b>' + rupiah(d.iuranPerAnak) + '</b> per anak</div>' +
+    '<div class="scroll"><table><thead><tr><th>Nama</th><th>Ganti uang belanja</th><th>Iuran kembali</th><th>Bagian untung</th><th>Total diterima</th></tr></thead><tbody>' + barisBagi +
+    '<tr class="total"><td>TOTAL</td><td>' + rupiah(h.totalPengeluaran) + '</td><td>' + rupiah(h.totalIuran) + '</td><td>' + rupiah(h.laba) + '</td><td>' + rupiah(h.kas) + '</td></tr></tbody></table></div>' +
     '<div class="rumus"><b>Cara baca tabel:</b><br>' +
-    '• <b>Ganti uang belanja</b> = uang pribadi yang dipakai beli bahan, dikembalikan utuh.<br>' +
-    '• <b>Bagian sisa</b> = sisa uang jualan ' + rupiah(h.sisa) + ' dibagi rata ' + h.n + ' anak.<br>' +
-    '• <b>Total diterima</b> = ganti uang belanja + bagian sisa. Ini uang yang diserahkan ke anak itu.<br>' +
-    '• <b>Untung/rugi bersih</b> = bagian sisa − iuran yang sudah dibayar. Totalnya sama dengan ' + (h.laba >= 0 ? 'untung' : 'rugi') + ' kelompok (' + rupiah(h.laba) + ').</div>' +
+    '• <b>Ganti uang belanja</b> = uang pribadi yang dipakai beli bahan, dikembalikan utuh (dari uang jualan).<br>' +
+    '• <b>Iuran kembali</b> = iuran yang dulu disetor, dikembalikan dari ShopeePay Aqeela.<br>' +
+    '• <b>Bagian untung</b> = untung ' + rupiah(h.laba) + ' dibagi rata ' + h.n + ' anak (dari uang jualan).<br>' +
+    '• <b>Total diterima</b> = ketiganya dijumlah. Semua anak untung bersih sama: ' + rupiah(h.bagian) + '.</div>' +
     '</section>';
 
   html += '<footer>Kelompok Es Krim Kimpul</footer>';
