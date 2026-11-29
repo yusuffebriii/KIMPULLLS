@@ -198,6 +198,13 @@ input[type="number"]:focus { outline: none; border-color: var(--ungu); box-shado
 }
 .pesan { padding: 10px 14px; border-radius: 12px; font-weight: 600; }
 .pesan.ok { background: var(--good-bg); color: var(--good); }
+.pesan.gagal { background: var(--bad-bg); color: var(--bad); }
+.pin {
+  font: inherit; width: 90px; padding: 9px 12px; color: var(--ink); background: var(--soft);
+  border: 2px solid var(--line); border-radius: 30px; text-align: center;
+}
+.pin:focus { outline: none; border-color: var(--ungu); }
+.tombol:disabled { opacity: .6; cursor: wait; transform: none; }
 .pesan.info { background: var(--soft); color: var(--ungu-ink); }
 .pesan ol { margin: 6px 0 0; padding-left: 20px; font-weight: 400; color: var(--ink); }
 .pesan textarea {
@@ -238,13 +245,12 @@ input[type="number"]:focus { outline: none; border-color: var(--ungu); box-shado
 <script>
 // =====================================================================
 //  DATA
-//  Data utama ada di file data.json. Ubah lewat tombol "Ubah Harga"
-//  di website, atau langsung edit data.json di GitHub.
-//  DATA_CADANGAN di bawah dipakai kalau data.json gagal dimuat,
-//  dan juga untuk tombol "Harga Awal".
+//  Harga disimpan lewat Google Apps Script (alamatnya di API_URL).
+//  Kalau API_URL belum diisi atau gagal, website memakai data.json,
+//  lalu DATA_CADANGAN di bawah. DATA_CADANGAN juga dipakai tombol "Awal".
 // =====================================================================
 
-var EDIT_URL = 'https://github.com/yusuffebriii/KIMPULLLS/edit/main/data.json';
+var API_URL = 'https://script.google.com/macros/s/AKfycbzstC0S6kuoXRB2sqMvmqXyLnROOk4w9tGhsojACRdEZXIt4ldIhar_bXzBvA-CkhWq/exec';
 
 var DATA_CADANGAN = {
   hargaPerCup: 10000,
@@ -330,8 +336,9 @@ function hitung(d) {
 var tersimpan = salin(DATA_CADANGAN);  // data yang sedang berlaku
 var draft = null;                      // salinan data saat sedang diubah
 var mode = 'lihat';                    // 'lihat' atau 'ubah'
-var pesan = null;                      // kotak pesan di atas
-var sudahSalin = false;                // sudah klik "Salin & Simpan"
+var pesan = null;                      // { teks, jenis: 'ok' | 'gagal' }
+var menyimpan = false;                 // sedang mengirim ke server
+var pinTerakhir = '';                  // PIN yang diketik (tidak disimpan)
 
 function salin(x) { return JSON.parse(JSON.stringify(x)); }
 function angka(v) {
@@ -346,20 +353,48 @@ function kolom(id, nilai, teks) {
 }
 
 function kontrolAtas() {
+  var isi = '';
+  if (pesan) isi += '<div class="pesan ' + pesan.jenis + '" role="status">' + esc(pesan.teks) + '</div>';
   if (mode === 'lihat') {
-    return '<div class="aksi-atas"><button type="button" class="tombol utama" data-aksi="ubah">✏️ Ubah Harga</button></div>';
-  }
-  var isi = '<div class="pesan info">Mode ubah harga: ketik angka baru, semua hitungan langsung berubah. ' +
-    'Perubahan ini baru ada di layarmu. Supaya teman-teman ikut melihat, klik <b>Simpan ke GitHub</b> di bawah (khusus pemilik akun GitHub). Tombol <b>Awal</b> mengembalikan harga ke data awal.</div>';
-  if (sudahSalin) {
-    isi += '<div class="pesan ok">Data baru sudah disalin. Di halaman GitHub yang terbuka:' +
-      '<ol><li>Klik di dalam kotak teks, tekan <b>Ctrl+A</b> lalu <b>Ctrl+V</b> (di HP: tekan lama → Pilih semua → Tempel).</li>' +
-      '<li>Klik <b>Commit changes…</b>, lalu <b>Commit changes</b> lagi.</li>' +
-      '<li>Tunggu 1–2 menit, lalu buka ulang website ini.</li></ol>' +
-      'Kalau tempel tidak berhasil, salin teks di bawah ini secara manual:' +
-      '<textarea readonly id="json-baru">' + esc(JSON.stringify(draft, null, 2)) + '</textarea></div>';
+    isi += '<div class="aksi-atas"><button type="button" class="tombol utama" data-aksi="ubah">✏️ Ubah Harga</button></div>';
+  } else {
+    isi += '<div class="pesan info">Mode ubah harga: ketik angka baru, semua hitungan langsung berubah. ' +
+      'Isi PIN kelompok di bawah, lalu klik <b>Simpan</b> supaya semua teman ikut melihat harga baru. ' +
+      'Tombol <b>Awal</b> mengembalikan harga ke data awal.</div>';
   }
   return isi;
+}
+
+async function simpan() {
+  if (menyimpan) return;
+  if (!API_URL) {
+    pesan = { teks: 'Penyimpanan belum disambungkan. Hubungi pembuat website.', jenis: 'gagal' };
+    render();
+    return;
+  }
+  var pinEl = document.getElementById('pin');
+  pinTerakhir = pinEl ? pinEl.value : '';
+  menyimpan = true;
+  pesan = null;
+  render();
+  try {
+    // Dikirim sebagai teks biasa supaya Google Apps Script bisa menerimanya
+    var r = await fetch(API_URL, { method: 'POST', body: JSON.stringify({ pin: pinTerakhir, data: draft }) });
+    var hasil = await r.json();
+    if (hasil && hasil.ok) {
+      tersimpan = salin(draft);
+      draft = null;
+      mode = 'lihat';
+      pinTerakhir = '';
+      pesan = { teks: '✅ Harga tersimpan. Teman-teman akan melihat harga baru saat membuka ulang website.', jenis: 'ok' };
+    } else {
+      pesan = { teks: (hasil && hasil.pesan) || 'Gagal menyimpan. Coba lagi.', jenis: 'gagal' };
+    }
+  } catch (e) {
+    pesan = { teks: 'Gagal menyimpan. Periksa koneksi internet, lalu coba lagi.', jenis: 'gagal' };
+  }
+  menyimpan = false;
+  render();
 }
 
 function render() {
@@ -468,10 +503,12 @@ function render() {
   html += '</main>';
 
   if (mode === 'ubah') {
+    var mati = menyimpan ? ' disabled' : '';
     html += '<div class="bar-simpan">' +
-      '<a class="tombol utama" href="' + EDIT_URL + '" target="_blank" rel="noopener" data-aksi="salin">💾 Simpan ke GitHub</a>' +
-      '<button type="button" class="tombol kedua" data-aksi="awal">↺ Awal</button>' +
-      '<button type="button" class="tombol kedua" data-aksi="batal">Batal</button>' +
+      '<input type="password" inputmode="numeric" id="pin" class="pin" placeholder="PIN" aria-label="PIN kelompok" autocomplete="off" value="' + esc(pinTerakhir) + '">' +
+      '<button type="button" class="tombol utama" data-aksi="simpan"' + mati + '>' + (menyimpan ? 'Menyimpan…' : '💾 Simpan') + '</button>' +
+      '<button type="button" class="tombol kedua" data-aksi="awal"' + mati + '>↺ Awal</button>' +
+      '<button type="button" class="tombol kedua" data-aksi="batal"' + mati + '>Batal</button>' +
       '</div>';
   }
 
@@ -487,11 +524,15 @@ document.getElementById('app').addEventListener('click', function (ev) {
   if (aksi === 'ubah') {
     draft = salin(tersimpan);
     mode = 'ubah';
-    sudahSalin = false;
+    pesan = null;
   } else if (aksi === 'batal') {
     draft = null;
     mode = 'lihat';
-    sudahSalin = false;
+    pesan = null;
+    pinTerakhir = '';
+  } else if (aksi === 'simpan') {
+    simpan();
+    return;
   } else if (aksi === 'awal') {
     draft.hargaPerCup = DATA_CADANGAN.hargaPerCup;
     draft.jumlahCup = DATA_CADANGAN.jumlahCup;
@@ -499,23 +540,18 @@ document.getElementById('app').addEventListener('click', function (ev) {
     draft.pengeluaran.forEach(function (p, i) {
       if (DATA_CADANGAN.pengeluaran[i]) p.harga = DATA_CADANGAN.pengeluaran[i].harga;
     });
-    sudahSalin = false;
-  } else if (aksi === 'salin') {
-    // Salin data baru ke clipboard; link tetap membuka halaman edit GitHub di tab baru.
-    var teks = JSON.stringify(draft, null, 2) + '\n';
-    try {
-      if (navigator.clipboard) navigator.clipboard.writeText(teks).catch(function () {});
-    } catch (e) {}
-    sudahSalin = true;
-    setTimeout(render, 0);
-    return;
   }
   render();
 });
 
+// Simpan PIN yang sedang diketik supaya tidak hilang saat halaman digambar ulang
+document.getElementById('app').addEventListener('input', function (ev) {
+  if (ev.target.id === 'pin') pinTerakhir = ev.target.value;
+});
+
 document.getElementById('app').addEventListener('change', function (ev) {
   var el = ev.target;
-  if (!draft || !el.id) return;
+  if (!draft || !el.id || el.id === 'pin') return;
   var v = angka(el.value);
   if (el.id === 'harga-cup') draft.hargaPerCup = v;
   else if (el.id === 'jumlah-cup') draft.jumlahCup = v;
@@ -524,19 +560,28 @@ document.getElementById('app').addEventListener('change', function (ev) {
     var i = parseInt(el.id.slice(6), 10);
     if (draft.pengeluaran[i]) draft.pengeluaran[i].harga = v;
   }
-  sudahSalin = false;
   render();
 });
 
 // ---------------- MULAI ----------------
 render();
 
-// Ambil data terbaru dari data.json (tanpa cache supaya harga baru langsung terlihat)
-fetch('data.json?v=' + Date.now(), { cache: 'no-store' })
-  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
-  .then(function (data) {
-    tersimpan = data;
-    if (mode === 'lihat') render();
+// Ambil data terbaru: dari Google Apps Script dulu, kalau gagal dari data.json
+function dataValid(d) {
+  return d && Array.isArray(d.pengeluaran) && Array.isArray(d.anggota);
+}
+function ambilJson(url) {
+  return fetch(url, { cache: 'no-store' }).then(function (r) {
+    if (!r.ok) throw new Error(r.status);
+    return r.json();
+  });
+}
+(API_URL ? ambilJson(API_URL) : Promise.reject())
+  .then(function (d) { if (!dataValid(d)) throw new Error('kosong'); return d; })
+  .catch(function () { return ambilJson('data.json?v=' + Date.now()); })
+  .then(function (d) {
+    if (dataValid(d) && mode === 'lihat') { tersimpan = d; render(); }
+    else if (dataValid(d)) { tersimpan = d; }
   })
   .catch(function () { /* pakai DATA_CADANGAN */ });
 </script>
