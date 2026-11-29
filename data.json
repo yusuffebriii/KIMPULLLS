@@ -1,0 +1,28 @@
+{
+  "hargaPerCup": 10000,
+  "jumlahCup": 25,
+  "cupDosen": 4,
+  "iuranPerAnak": 15000,
+  "anggota": [
+    { "nama": "Makaty Zahratul Muqaddasah", "iuran": 15000 },
+    { "nama": "Kenza Alritzky Prananda Soerbakti", "iuran": 15000 },
+    { "nama": "Amelinda Rahma Zerlina", "iuran": 15000 },
+    { "nama": "Muhammad Ubaidillah Tamim", "iuran": 15000 },
+    { "nama": "Arlisa Nurmalia Syarifa", "iuran": 15000 },
+    { "nama": "Aqeela Izma Rashida", "iuran": 15000 },
+    { "nama": "Salma Maulidiyatsani", "iuran": 15000 },
+    { "nama": "Arista Gilang Fernanda", "iuran": 15000 }
+  ],
+  "pengeluaran": [
+    { "oleh": "Arista Gilang Fernanda", "barang": "Cup", "harga": 16000 },
+    { "oleh": "Arista Gilang Fernanda", "barang": "Kimpul", "harga": 10000 },
+    { "oleh": "Amelinda Rahma Zerlina", "barang": "Belanja", "harga": 10000 },
+    { "oleh": "Amelinda Rahma Zerlina", "barang": "Print poster dan QRIS", "harga": 8500 },
+    { "oleh": "Kenza Alritzky Prananda Soerbakti", "barang": "Whipping cream", "harga": 66000 },
+    { "oleh": "Kenza Alritzky Prananda Soerbakti", "barang": "Gabin", "harga": 16000 },
+    { "oleh": "Kenza Alritzky Prananda Soerbakti", "barang": "Air dingin", "harga": 5000 },
+    { "oleh": "Makaty Zahratul Muqaddasah", "barang": "Gabin", "harga": 15000 },
+    { "oleh": "Aqeela Izma Rashida", "barang": "Es batu", "harga": 5000 },
+    { "oleh": "Muhammad Ubaidillah Tamim", "barang": "Sewa cooler box", "harga": 14000 }
+  ]
+}

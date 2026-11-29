@@ -166,6 +166,46 @@ tr.total td { font-weight: 700; background: var(--soft); border-bottom: none; }
 .bar.hijau-bar div { background: var(--good); }
 footer { text-align: center; color: var(--muted); font-size: .85em; }
 
+/* ---------- Isian, tombol & pesan (mode ubah harga) ---------- */
+input[type="number"] {
+  font: inherit;
+  width: 100%;
+  min-width: 90px;
+  padding: 7px 10px;
+  color: var(--ink);
+  background: var(--soft);
+  border: 2px solid var(--line);
+  border-radius: 10px;
+}
+input[type="number"]:focus { outline: none; border-color: var(--ungu); box-shadow: 0 0 0 4px var(--shadow); }
+.aksi-atas { display: flex; justify-content: flex-end; }
+.tombol {
+  display: inline-block; font: inherit; font-weight: 600; border: 0; border-radius: 30px;
+  padding: 10px 20px; cursor: pointer; white-space: nowrap; text-decoration: none;
+  transition: transform .2s;
+}
+.tombol:hover { transform: scale(1.04); }
+.tombol:focus-visible, input:focus-visible { outline: 3px solid var(--ungu); outline-offset: 2px; }
+.utama { background: linear-gradient(135deg, var(--pink), var(--ungu)); color: var(--on-accent); box-shadow: 0 8px 20px var(--shadow); }
+.kedua { background: var(--card); color: var(--ungu-ink); box-shadow: 0 6px 16px var(--shadow); }
+.bar-simpan {
+  position: fixed; left: 0; right: 0; bottom: 0;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) calc(12px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 10px;
+  background: var(--card);
+  box-shadow: 0 -6px 20px var(--shadow);
+  z-index: 10;
+}
+.pesan { padding: 10px 14px; border-radius: 12px; font-weight: 600; }
+.pesan.ok { background: var(--good-bg); color: var(--good); }
+.pesan.info { background: var(--soft); color: var(--ungu-ink); }
+.pesan ol { margin: 6px 0 0; padding-left: 20px; font-weight: 400; color: var(--ink); }
+.pesan textarea {
+  width: 100%; height: 120px; margin-top: 8px; font: 12px/1.4 ui-monospace, Consolas, monospace;
+  color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 8px; padding: 8px;
+}
+.isi.ada-bar { padding-bottom: 140px; }
+
 /* ---------- Layar HP ---------- */
 @media (max-width: 640px) {
   .hero h1 { font-size: 1.6em; }
@@ -179,6 +219,7 @@ footer { text-align: center; color: var(--muted); font-size: .85em; }
   table { font-size: .82em; }
   th, td { padding: 7px 6px; }
   .besar { font-size: 1.3em; }
+  .tombol { padding: 10px 14px; font-size: .9em; }
 }
 
 /* ---------- Animasi ---------- */
@@ -196,12 +237,16 @@ footer { text-align: center; color: var(--muted); font-size: .85em; }
 
 <script>
 // =====================================================================
-//  UBAH DATA DI SINI
-//  Ganti angka di bawah, simpan file, lalu upload ulang ke GitHub.
-//  Ingat: angka ditulis tanpa titik (10000, bukan 10.000).
+//  DATA
+//  Data utama ada di file data.json. Ubah lewat tombol "Ubah Harga"
+//  di website, atau langsung edit data.json di GitHub.
+//  DATA_CADANGAN di bawah dipakai kalau data.json gagal dimuat,
+//  dan juga untuk tombol "Harga Awal".
 // =====================================================================
 
-var DATA = {
+var EDIT_URL = 'https://github.com/yusuffebriii/KIMPULLLS/edit/main/data.json';
+
+var DATA_CADANGAN = {
   hargaPerCup: 10000,
   jumlahCup: 25,
   cupDosen: 4,            // dikasih gratis, tidak dijual
@@ -281,7 +326,44 @@ function hitung(d) {
 }
 
 // ---------------- TAMPILAN ----------------
-function render(d) {
+// ---------------- KEADAAN HALAMAN ----------------
+var tersimpan = salin(DATA_CADANGAN);  // data yang sedang berlaku
+var draft = null;                      // salinan data saat sedang diubah
+var mode = 'lihat';                    // 'lihat' atau 'ubah'
+var pesan = null;                      // kotak pesan di atas
+var sudahSalin = false;                // sudah klik "Salin & Simpan"
+
+function salin(x) { return JSON.parse(JSON.stringify(x)); }
+function angka(v) {
+  var n = parseInt(v, 10);
+  return isNaN(n) || n < 0 ? 0 : n;
+}
+function kolom(id, nilai, teks) {
+  if (mode === 'ubah') {
+    return '<input type="number" inputmode="numeric" min="0" step="1" id="' + id + '" value="' + esc(nilai) + '">';
+  }
+  return '<div class="nilai">' + esc(teks) + '</div>';
+}
+
+function kontrolAtas() {
+  if (mode === 'lihat') {
+    return '<div class="aksi-atas"><button type="button" class="tombol utama" data-aksi="ubah">✏️ Ubah Harga</button></div>';
+  }
+  var isi = '<div class="pesan info">Mode ubah harga: ketik angka baru, semua hitungan langsung berubah. ' +
+    'Perubahan ini baru ada di layarmu. Supaya teman-teman ikut melihat, klik <b>Simpan ke GitHub</b> di bawah (khusus pemilik akun GitHub). Tombol <b>Awal</b> mengembalikan harga ke data awal.</div>';
+  if (sudahSalin) {
+    isi += '<div class="pesan ok">Data baru sudah disalin. Di halaman GitHub yang terbuka:' +
+      '<ol><li>Klik di dalam kotak teks, tekan <b>Ctrl+A</b> lalu <b>Ctrl+V</b> (di HP: tekan lama → Pilih semua → Tempel).</li>' +
+      '<li>Klik <b>Commit changes…</b>, lalu <b>Commit changes</b> lagi.</li>' +
+      '<li>Tunggu 1–2 menit, lalu buka ulang website ini.</li></ol>' +
+      'Kalau tempel tidak berhasil, salin teks di bawah ini secara manual:' +
+      '<textarea readonly id="json-baru">' + esc(JSON.stringify(draft, null, 2)) + '</textarea></div>';
+  }
+  return isi;
+}
+
+function render() {
+  var d = mode === 'ubah' ? draft : tersimpan;
   var h = hitung(d);
   var untung = h.laba >= 0;
   var html = '';
@@ -290,7 +372,7 @@ function render(d) {
     '<h1><span class="es" aria-hidden="true">🍦</span> Es Krim Kimpul</h1>' +
     '<p>Dashboard penjualan &amp; pembagian uang kelompok</p></div></header>';
 
-  html += '<main class="isi">';
+  html += '<main class="isi' + (mode === 'ubah' ? ' ada-bar' : '') + '">';
 
   html += '<section class="ringkasan" aria-label="Ringkasan">' +
     '<div class="kartu k-pink"><div class="ikon" aria-hidden="true">💰</div><div class="label">Pendapatan</div><div class="angka">' + rupiah(h.pendapatan) + '</div></div>' +
@@ -299,12 +381,14 @@ function render(d) {
     '<div class="kartu ' + (untung ? 'k-hijau' : 'k-merah') + '"><div class="ikon" aria-hidden="true">' + (untung ? '📈' : '📉') + '</div><div class="label">' + h.status + '</div><div class="angka">' + rupiah(h.laba) + '</div></div>' +
     '</section>';
 
+  html += kontrolAtas();
+
   // 1. Penjualan
   html += '<section class="kotak"><h2><span class="nomor">1</span> Penjualan 🍨</h2>' +
     '<div class="isian">' +
-    '<div><span class="label">Harga jual per cup</span><div class="nilai">' + rupiah(d.hargaPerCup) + '</div></div>' +
-    '<div><span class="label">Jumlah cup dibuat</span><div class="nilai">' + d.jumlahCup + ' cup</div></div>' +
-    '<div><span class="label">Cup untuk dosen (gratis)</span><div class="nilai">' + d.cupDosen + ' cup</div></div>' +
+    '<div><label class="label" for="harga-cup">Harga jual per cup</label>' + kolom('harga-cup', d.hargaPerCup, rupiah(d.hargaPerCup)) + '</div>' +
+    '<div><label class="label" for="jumlah-cup">Jumlah cup dibuat</label>' + kolom('jumlah-cup', d.jumlahCup, d.jumlahCup + ' cup') + '</div>' +
+    '<div><label class="label" for="cup-dosen">Cup untuk dosen (gratis)</label>' + kolom('cup-dosen', d.cupDosen, d.cupDosen + ' cup') + '</div>' +
     '</div>' +
     '<p>' + d.jumlahCup + ' cup dibuat, ' + d.cupDosen + ' cup untuk dosen, jadi <b>' + h.cupTerjual + ' cup terjual</b>.</p>' +
     '<div class="rumus">' + h.cupTerjual + ' cup × ' + rupiah(d.hargaPerCup) + ' = <b>' + rupiah(h.pendapatan) + '</b></div>' +
@@ -312,8 +396,11 @@ function render(d) {
 
   // 2. Pengeluaran
   var baris = '';
-  d.pengeluaran.forEach(function (p) {
-    baris += '<tr><td>' + esc(p.oleh) + '</td><td>' + esc(p.barang) + '</td><td>' + rupiah(p.harga) + '</td></tr>';
+  d.pengeluaran.forEach(function (p, i) {
+    var harga = mode === 'ubah'
+      ? '<input type="number" inputmode="numeric" min="0" step="1" id="harga-' + i + '" aria-label="Harga ' + esc(p.barang) + '" value="' + esc(p.harga) + '">'
+      : rupiah(p.harga);
+    baris += '<tr><td>' + esc(p.oleh) + '</td><td>' + esc(p.barang) + '</td><td>' + harga + '</td></tr>';
   });
   html += '<section class="kotak"><h2><span class="nomor">2</span> Pengeluaran 🛍️</h2>' +
     '<p class="catatan">Dibayar pakai uang pribadi, di luar iuran.</p>' +
@@ -380,10 +467,78 @@ function render(d) {
   html += '<footer>Kelompok Es Krim Kimpul</footer>';
   html += '</main>';
 
+  if (mode === 'ubah') {
+    html += '<div class="bar-simpan">' +
+      '<a class="tombol utama" href="' + EDIT_URL + '" target="_blank" rel="noopener" data-aksi="salin">💾 Simpan ke GitHub</a>' +
+      '<button type="button" class="tombol kedua" data-aksi="awal">↺ Awal</button>' +
+      '<button type="button" class="tombol kedua" data-aksi="batal">Batal</button>' +
+      '</div>';
+  }
+
   document.getElementById('app').innerHTML = html;
 }
 
-render(DATA);
+// ---------------- TOMBOL & ISIAN ----------------
+document.getElementById('app').addEventListener('click', function (ev) {
+  var el = ev.target.closest('[data-aksi]');
+  if (!el) return;
+  var aksi = el.getAttribute('data-aksi');
+
+  if (aksi === 'ubah') {
+    draft = salin(tersimpan);
+    mode = 'ubah';
+    sudahSalin = false;
+  } else if (aksi === 'batal') {
+    draft = null;
+    mode = 'lihat';
+    sudahSalin = false;
+  } else if (aksi === 'awal') {
+    draft.hargaPerCup = DATA_CADANGAN.hargaPerCup;
+    draft.jumlahCup = DATA_CADANGAN.jumlahCup;
+    draft.cupDosen = DATA_CADANGAN.cupDosen;
+    draft.pengeluaran.forEach(function (p, i) {
+      if (DATA_CADANGAN.pengeluaran[i]) p.harga = DATA_CADANGAN.pengeluaran[i].harga;
+    });
+    sudahSalin = false;
+  } else if (aksi === 'salin') {
+    // Salin data baru ke clipboard; link tetap membuka halaman edit GitHub di tab baru.
+    var teks = JSON.stringify(draft, null, 2) + '\n';
+    try {
+      if (navigator.clipboard) navigator.clipboard.writeText(teks).catch(function () {});
+    } catch (e) {}
+    sudahSalin = true;
+    setTimeout(render, 0);
+    return;
+  }
+  render();
+});
+
+document.getElementById('app').addEventListener('change', function (ev) {
+  var el = ev.target;
+  if (!draft || !el.id) return;
+  var v = angka(el.value);
+  if (el.id === 'harga-cup') draft.hargaPerCup = v;
+  else if (el.id === 'jumlah-cup') draft.jumlahCup = v;
+  else if (el.id === 'cup-dosen') draft.cupDosen = v;
+  else if (el.id.indexOf('harga-') === 0) {
+    var i = parseInt(el.id.slice(6), 10);
+    if (draft.pengeluaran[i]) draft.pengeluaran[i].harga = v;
+  }
+  sudahSalin = false;
+  render();
+});
+
+// ---------------- MULAI ----------------
+render();
+
+// Ambil data terbaru dari data.json (tanpa cache supaya harga baru langsung terlihat)
+fetch('data.json?v=' + Date.now(), { cache: 'no-store' })
+  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(function (data) {
+    tersimpan = data;
+    if (mode === 'lihat') render();
+  })
+  .catch(function () { /* pakai DATA_CADANGAN */ });
 </script>
 </body>
 </html>
